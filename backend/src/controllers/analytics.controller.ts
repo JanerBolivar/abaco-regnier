@@ -55,3 +55,19 @@ export async function getHistoricalAnalytics(
     next(error);
   }
 }
+
+export async function updateScatterSelection(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const selectedIds = await analyticsService.updateScatterSelection(
+      String(req.params.id),
+      req.body.selectedIds,
+    );
+    res.status(200).json({ selectedScatterIds: selectedIds });
+  } catch (error) {
+    next(error);
+  }
+}

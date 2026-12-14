@@ -19,6 +19,10 @@ const historicalQuery = z.object({
   sector: z.nativeEnum(ExpertSector).optional(),
 });
 
+const scatterSelectionBody = z.object({
+  selectedIds: z.array(z.string().uuid()),
+});
+
 router.get(
   '/rounds/:id/analytics/overview',
   validate({ params: idParam, query: sectorQuery }),
@@ -35,6 +39,12 @@ router.get(
   '/analytics/historical',
   validate({ query: historicalQuery }),
   analyticsController.getHistoricalAnalytics,
+);
+
+router.patch(
+  '/rounds/:id/analytics/scatter-selection',
+  validate({ params: idParam, body: scatterSelectionBody }),
+  analyticsController.updateScatterSelection,
 );
 
 export default router;

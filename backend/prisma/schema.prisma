@@ -139,8 +139,9 @@ model EvaluationRound {
   objective   String?
   startDate   DateTime
   endDate     DateTime
-  status      RoundStatus @default(DRAFT)
-  createdById String
+  status             RoundStatus @default(DRAFT)
+  selectedScatterIds String[]    @default([])
+  createdById        String
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
@@ -211,14 +212,14 @@ model ExpertInvitation {
   @@index([roundId])
 }
 
-/// Almacena la calificación, importancia y gobernabilidad otorgadas por un experto a una tendencia.
+/// Almacena la calificación, importancia (1-9) y gobernabilidad (1-9) otorgadas por un experto a una tendencia.
 model EvaluationResponse {
   id            String        @id @default(uuid())
   invitationId  String
   roundTrendId  String
   rating        RegnierRating
-  importance    ScaleLevel
-  governability ScaleLevel
+  importance    Int
+  governability Int
   updatedAt     DateTime      @updatedAt
 
   invitation ExpertInvitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)

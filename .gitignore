@@ -31,3 +31,7 @@ Thumbs.db
 *.swp
 *.swo
 Instrumento Macro tendencias.docx
+
+matrices.json
+overview.json
+seed-demo-round.ts

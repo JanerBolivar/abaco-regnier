@@ -8,7 +8,6 @@ import type {
   ExpertSector,
   RegnierRating,
   RoundMacroTrend,
-  ScaleLevel,
 } from '../types';
 
 interface PublicEvaluationData {
@@ -80,18 +79,27 @@ const RATING_OPTIONS: {
   },
 ];
 
-const SCALE_OPTIONS: { value: ScaleLevel; short: string; label: string }[] = [
-  { value: 'HIGH', short: 'A', label: 'Alta (7-8-9)' },
-  { value: 'MEDIUM', short: 'M', label: 'Media (4-5-6)' },
-  { value: 'LOW', short: 'B', label: 'Baja (1-2-3)' },
-];
+const NUMERIC_SCALE = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
+function getScaleButtonClass(val: number, selected: boolean): string {
+  if (!selected) {
+    return 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50';
+  }
+  if (val <= 3) {
+    return 'border-rose-600 bg-rose-600 text-white';
+  }
+  if (val <= 6) {
+    return 'border-amber-500 bg-amber-400 text-slate-900';
+  }
+  return 'border-emerald-600 bg-emerald-600 text-white';
+}
 
 type DraftMap = Record<
   string,
   {
     rating?: RegnierRating;
-    importance?: ScaleLevel;
-    governability?: ScaleLevel;
+    importance?: number;
+    governability?: number;
   }
 >;
 
@@ -137,7 +145,7 @@ export function PublicEvaluatePage() {
   const setField = (
     trendId: string,
     field: 'rating' | 'importance' | 'governability',
-    value: RegnierRating | ScaleLevel,
+    value: RegnierRating | number,
   ) => {
     setDraft((prev) => ({
       ...prev,
@@ -340,10 +348,16 @@ export function PublicEvaluatePage() {
               </span>
             ))}
           </div>
-          <div className="mt-3 flex flex-wrap gap-4 text-slate-600">
-            <span>
-              <strong>Importancia / Gobernabilidad:</strong> A = Alta (7-8-9) · M =
-              Media (4-5-6) · B = Baja (1-2-3)
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-slate-700">
+            <strong className="text-slate-800">Importancia / Gobernabilidad (1–9):</strong>
+            <span className="rounded bg-rose-600 px-2 py-0.5 font-semibold text-white">
+              1–3: Baja
+            </span>
+            <span className="rounded bg-amber-400 px-2 py-0.5 font-semibold text-slate-900">
+              4–6: Media
+            </span>
+            <span className="rounded bg-emerald-600 px-2 py-0.5 font-semibold text-white">
+              7–9: Alta
             </span>
           </div>
         </div>
@@ -437,26 +451,27 @@ export function PublicEvaluatePage() {
                         {/* Importance */}
                         <div>
                           <p className="mb-1.5 text-xs font-medium text-slate-600">
-                            Importancia
+                            Importancia (1–9)
                           </p>
-                          <div className="flex gap-1.5">
-                            {SCALE_OPTIONS.map((opt) => {
-                              const selected = current.importance === opt.value;
+                          <div className="flex flex-wrap gap-1">
+                            {NUMERIC_SCALE.map((num) => {
+                              const selected = current.importance === num;
                               return (
                                 <button
-                                  key={opt.value}
+                                  key={num}
                                   type="button"
-                                  title={opt.label}
-                                  onClick={() =>
-                                    setField(trend.id, 'importance', opt.value)
+                                  title={
+                                    num <= 3 ? 'Baja' : num <= 6 ? 'Media' : 'Alta'
                                   }
-                                  className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                                    selected
-                                      ? 'border-emerald-600 bg-emerald-600 text-white'
-                                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                                  }`}
+                                  onClick={() =>
+                                    setField(trend.id, 'importance', num)
+                                  }
+                                  className={`h-8 w-8 rounded-md border text-xs font-semibold transition-colors cursor-pointer ${getScaleButtonClass(
+                                    num,
+                                    selected,
+                                  )}`}
                                 >
-                                  {opt.short}
+                                  {num}
                                 </button>
                               );
                             })}
@@ -466,26 +481,27 @@ export function PublicEvaluatePage() {
                         {/* Governability */}
                         <div>
                           <p className="mb-1.5 text-xs font-medium text-slate-600">
-                            Gobernabilidad
+                            Gobernabilidad (1–9)
                           </p>
-                          <div className="flex gap-1.5">
-                            {SCALE_OPTIONS.map((opt) => {
-                              const selected = current.governability === opt.value;
+                          <div className="flex flex-wrap gap-1">
+                            {NUMERIC_SCALE.map((num) => {
+                              const selected = current.governability === num;
                               return (
                                 <button
-                                  key={opt.value}
+                                  key={num}
                                   type="button"
-                                  title={opt.label}
-                                  onClick={() =>
-                                    setField(trend.id, 'governability', opt.value)
+                                  title={
+                                    num <= 3 ? 'Baja' : num <= 6 ? 'Media' : 'Alta'
                                   }
-                                  className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                                    selected
-                                      ? 'border-emerald-600 bg-emerald-600 text-white'
-                                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                                  }`}
+                                  onClick={() =>
+                                    setField(trend.id, 'governability', num)
+                                  }
+                                  className={`h-8 w-8 rounded-md border text-xs font-semibold transition-colors cursor-pointer ${getScaleButtonClass(
+                                    num,
+                                    selected,
+                                  )}`}
                                 >
-                                  {opt.short}
+                                  {num}
                                 </button>
                               );
                             })}

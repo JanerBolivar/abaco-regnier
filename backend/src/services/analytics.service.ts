@@ -7,7 +7,6 @@ import {
   ExpertSector,
   InvitationStatus,
   RegnierRating,
-  ScaleLevel,
 } from '@prisma/client';
 /**
  * Servicio analítico del Ábaco de Régnier.
@@ -38,12 +37,6 @@ export const RATING_COLOR: Record<RegnierRating, string> = {
   IP: '#fb7185',
   MIP: '#dc2626',
   SR: '#e5e7eb',
-};
-
-export const SCALE_NUMERIC: Record<ScaleLevel, number> = {
-  HIGH: 8,
-  MEDIUM: 5,
-  LOW: 2,
 };
 
 export const ALL_RATINGS: RegnierRating[] = ['MP', 'P', 'D', 'IP', 'MIP', 'SR'];
@@ -171,8 +164,8 @@ async function loadRoundAnalyticsData(roundId: string, sector?: ExpertSector) {
       string,
       {
         rating: RegnierRating;
-        importance: ScaleLevel;
-        governability: ScaleLevel;
+        importance: number;
+        governability: number;
       }
     >
   >();
@@ -180,7 +173,7 @@ async function loadRoundAnalyticsData(roundId: string, sector?: ExpertSector) {
   for (const exp of completedExperts) {
     const tMap = new Map<
       string,
-      { rating: RegnierRating; importance: ScaleLevel; governability: ScaleLevel }
+      { rating: RegnierRating; importance: number; governability: number }
     >();
     for (const resp of exp.responses) {
       tMap.set(resp.roundTrendId, {
@@ -248,8 +241,8 @@ export async function getRoundOverview(roundId: string, sector?: ExpertSector) {
         const resp = responseLookup.get(exp.id)?.get(trend.id);
         if (resp) {
           ratings.push(resp.rating);
-          importances.push(SCALE_NUMERIC[resp.importance]);
-          governabilities.push(SCALE_NUMERIC[resp.governability]);
+          importances.push(resp.importance);
+          governabilities.push(resp.governability);
         }
       }
 
@@ -296,8 +289,8 @@ export async function getRoundOverview(roundId: string, sector?: ExpertSector) {
         if (resp) {
           const val = RATING_NUMERIC[resp.rating];
           if (val !== null) expTrendScores.push(val);
-          macroImportances.push(SCALE_NUMERIC[resp.importance]);
-          macroGovernabilities.push(SCALE_NUMERIC[resp.governability]);
+          macroImportances.push(resp.importance);
+          macroGovernabilities.push(resp.governability);
         }
       }
       const expAvg = averageNullable(expTrendScores);
@@ -328,6 +321,7 @@ export async function getRoundOverview(roundId: string, sector?: ExpertSector) {
       startDate: round.startDate,
       endDate: round.endDate,
       status: round.status,
+      selectedScatterIds: round.selectedScatterIds,
     },
     kpis: {
       totalInvited,
@@ -385,8 +379,8 @@ export async function getRoundMatrices(roundId: string, sector?: ExpertSector) {
         if (r) {
           const v = RATING_NUMERIC[r.rating];
           if (v !== null) vals.push(v);
-          imps.push(SCALE_NUMERIC[r.importance]);
-          govs.push(SCALE_NUMERIC[r.governability]);
+          imps.push(r.importance);
+          govs.push(r.governability);
         }
       }
       const avg = averageNullable(vals);
@@ -430,8 +424,8 @@ export async function getRoundMatrices(roundId: string, sector?: ExpertSector) {
           rating,
           numericValue: RATING_NUMERIC[rating],
           color: RATING_COLOR[rating],
-          importance: r ? SCALE_NUMERIC[r.importance] : null,
-          governability: r ? SCALE_NUMERIC[r.governability] : null,
+          importance: r ? r.importance : null,
+          governability: r ? r.governability : null,
         };
       });
 
@@ -662,4 +656,24 @@ export async function getHistoricalAnalytics(
       delta: computeDelta(t.series),
     })),
   };
+}
+
+/**
+ * Guarda en la ronda los identificadores de macrotendencias o tendencias seleccionados
+ * desde la Matriz Seleccionada para graficar en Importancia vs. Gobernabilidad.
+ *
+ * @param roundId - Identificador UUID de la ronda.
+ * @param selectedIds - Lista de UUIDs seleccionados.
+ * @returns Lista actualizada de IDs seleccionados.
+ */
+export async function updateScatterSelection(
+  roundId: string,
+  selectedIds: string[],
+) {
+  const round = await prisma.evaluationRound.update({
+    where: { id: roundId },
+    data: { selectedScatterIds: selectedIds },
+    select: { selectedScatterIds: true },
+  });
+  return round.selectedScatterIds;
 }

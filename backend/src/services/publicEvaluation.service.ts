@@ -2,7 +2,6 @@ import {
   InvitationStatus,
   RegnierRating,
   RoundStatus,
-  ScaleLevel,
 } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { AppError } from '../utils/appError';
@@ -85,8 +84,8 @@ export async function getPublicEvaluation(token: string) {
 export interface EvaluationResponseItem {
   roundTrendId: string;
   rating: RegnierRating;
-  importance: ScaleLevel;
-  governability: ScaleLevel;
+  importance: number;
+  governability: number;
 }
 
 export async function saveProgress(token: string, items: EvaluationResponseItem[]) {

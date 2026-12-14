@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { RegnierRating, ScaleLevel } from '@prisma/client';
+import { RegnierRating } from '@prisma/client';
 import { z } from 'zod';
 import * as publicEvalController from '../controllers/publicEvaluation.controller';
 import { validate } from '../middlewares/validate';
@@ -13,8 +13,8 @@ const tokenParam = z.object({
 const responseItemSchema = z.object({
   roundTrendId: z.string().uuid(),
   rating: z.nativeEnum(RegnierRating),
-  importance: z.nativeEnum(ScaleLevel),
-  governability: z.nativeEnum(ScaleLevel),
+  importance: z.number().int().min(1).max(9),
+  governability: z.number().int().min(1).max(9),
 });
 
 const responsesBodySchema = z.object({

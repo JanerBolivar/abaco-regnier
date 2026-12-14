@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, BarChart3, Filter, Grid3X3, Search, Users } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { useFeedback } from '../context/FeedbackContext';
 import {
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
+  LabelList,
+  ReferenceArea,
+  ReferenceDot,
   ReferenceLine,
   ResponsiveContainer,
   Scatter,
@@ -59,6 +63,7 @@ interface OverviewResponse {
     title: string;
     objective: string | null;
     status: string;
+    selectedScatterIds?: string[];
   };
   kpis: {
     totalInvited: number;
@@ -156,9 +161,11 @@ interface MatricesResponse {
 
 export function RoundResultsPage() {
   const { id } = useParams<{ id: string }>();
+  const { toast } = useFeedback();
   const [sector, setSector] = useState<string>('');
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const [matrices, setMatrices] = useState<MatricesResponse | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -192,6 +199,7 @@ export function RoundResultsPage() {
       ]);
       setOverview(ovRes.data);
       setMatrices(matRes.data);
+      setSelectedIds(ovRes.data.round.selectedScatterIds ?? []);
     } catch (err) {
       setError(getErrorMessage(err, 'No se pudieron cargar los resultados'));
     } finally {
@@ -219,20 +227,109 @@ export function RoundResultsPage() {
     );
   }
 
-  const scatterData = overview.macroTrends.flatMap((m) =>
-    m.trends
-      .filter((t) => t.avgGovernability !== null && t.avgImportance !== null)
-      .map((t) => ({
-        name: t.name,
-        shortName: t.shortName ?? t.name,
-        macroTrend: m.name,
-        x: t.avgGovernability!,
-        y: t.avgImportance!,
-        z: t.favorabilityScore ?? 1,
-        color: RATING_META[t.dominantRating].hex,
-        dominantRating: t.dominantRating,
+  const saveScatterSelection = async (nextIds: string[]) => {
+    setSelectedIds(nextIds);
+    if (!id) return;
+    try {
+      await api.patch(`/rounds/${id}/analytics/scatter-selection`, {
+        selectedIds: nextIds,
+      });
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'No se pudo guardar la selección'));
+    }
+  };
+
+  const toggleScatterId = (itemId: string) => {
+    const next = selectedIds.includes(itemId)
+      ? selectedIds.filter((x) => x !== itemId)
+      : [...selectedIds, itemId];
+    void saveScatterSelection(next);
+  };
+
+  const selectedSet = new Set(selectedIds);
+
+  const rawScatterData = [
+    ...overview.macroTrends
+      .filter(
+        (m) =>
+          selectedSet.has(m.id) &&
+          m.avgGovernability !== null &&
+          m.avgImportance !== null,
+      )
+      .map((m) => ({
+        name: m.name,
+        shortName: m.name,
+        macroTrend: 'Macrotendencia',
+        rawX: m.avgGovernability!,
+        rawY: m.avgImportance!,
+        z: m.favorabilityScore ?? 1,
+        color: RATING_META[m.dominantRating].hex,
+        dominantRating: m.dominantRating,
       })),
-  );
+    ...overview.macroTrends.flatMap((m) =>
+      m.trends
+        .filter(
+          (t) =>
+            selectedSet.has(t.id) &&
+            t.avgGovernability !== null &&
+            t.avgImportance !== null,
+        )
+        .map((t) => ({
+          name: t.name,
+          shortName: t.shortName ?? '',
+          macroTrend: m.name,
+          rawX: t.avgGovernability!,
+          rawY: t.avgImportance!,
+          z: t.favorabilityScore ?? 1,
+          color: RATING_META[t.dominantRating].hex,
+          dominantRating: t.dominantRating,
+        })),
+    ),
+  ];
+
+  // Centro dinámico calculado con los valores exactos antes del jitter visual
+  const centerX =
+    rawScatterData.length > 0
+      ? Math.round(
+          (rawScatterData.reduce((acc, p) => acc + p.rawX, 0) /
+            rawScatterData.length) *
+            100,
+        ) / 100
+      : 5;
+
+  const centerY =
+    rawScatterData.length > 0
+      ? Math.round(
+          (rawScatterData.reduce((acc, p) => acc + p.rawY, 0) /
+            rawScatterData.length) *
+            100,
+        ) / 100
+      : 5;
+
+  // Micro-desplazamiento visual (jitter) cuando varios puntos comparten la misma coordenada
+  const coordGroups = new Map<string, number>();
+  for (const p of rawScatterData) {
+    const key = `${p.rawX}|${p.rawY}`;
+    coordGroups.set(key, (coordGroups.get(key) ?? 0) + 1);
+  }
+  const coordSeen = new Map<string, number>();
+  const scatterData = rawScatterData.map((p) => {
+    const key = `${p.rawX}|${p.rawY}`;
+    const total = coordGroups.get(key) ?? 1;
+    const idx = coordSeen.get(key) ?? 0;
+    coordSeen.set(key, idx + 1);
+
+    if (total === 1) {
+      return { ...p, x: p.rawX, y: p.rawY };
+    }
+    const angle = (2 * Math.PI * idx) / total;
+    const radius = 0.14;
+    return {
+      ...p,
+      x: Math.round((p.rawX + Math.cos(angle) * radius) * 100) / 100,
+      y: Math.round((p.rawY + Math.sin(angle) * radius) * 100) / 100,
+    };
+  });
 
   const activeMatrixData =
     matrixLevel === 'macroTrends' ? matrices.macroTrends : matrices.trends;
@@ -349,8 +446,8 @@ export function RoundResultsPage() {
       <div className="flex gap-2 overflow-x-auto border-b border-slate-200">
         {[
           { key: 'charts', label: 'Gráficas y Distribución', icon: BarChart3 },
-          { key: 'matrices', label: 'Matrices del Ábaco', icon: Grid3X3 },
           { key: 'experts', label: 'Calificación por Experto', icon: Users },
+          { key: 'matrices', label: 'Matrices del Ábaco', icon: Grid3X3 },
           { key: 'scatter', label: 'Importancia vs. Gobernabilidad', icon: BarChart3 },
         ].map((tab) => (
           <button
@@ -359,11 +456,10 @@ export function RoundResultsPage() {
             onClick={() =>
               setActiveTab(tab.key as 'charts' | 'matrices' | 'experts' | 'scatter')
             }
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
-              activeTab === tab.key
-                ? 'border-emerald-600 text-emerald-700'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors cursor-pointer ${activeTab === tab.key
+              ? 'border-emerald-600 text-emerald-700'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
           >
             <tab.icon className="h-4 w-4" />
             {tab.label}
@@ -493,22 +589,20 @@ export function RoundResultsPage() {
                   setMatrixLevel('macroTrends');
                   if (matrixType === 'heatmap') setMatrixType('raw');
                 }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
-                  matrixLevel === 'macroTrends'
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${matrixLevel === 'macroTrends'
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
               >
                 Macrotendencias
               </button>
               <button
                 type="button"
                 onClick={() => setMatrixLevel('trends')}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
-                  matrixLevel === 'trends'
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${matrixLevel === 'trends'
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
               >
                 Tendencias
               </button>
@@ -530,11 +624,10 @@ export function RoundResultsPage() {
                   onClick={() =>
                     setMatrixType(m.key as 'raw' | 'sorted' | 'mixed' | 'heatmap')
                   }
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
-                    matrixType === m.key
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${matrixType === m.key
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
                 >
                   {m.label}
                 </button>
@@ -600,37 +693,71 @@ export function RoundResultsPage() {
               </table>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600">
-                  <tr>
-                    <th className="sticky left-0 z-10 bg-slate-50 px-4 py-3 min-w-[220px]">
-                      {matrixLevel === 'macroTrends' ? 'Macrotendencia' : 'Tendencia'}
-                    </th>
-                    {currentGridMatrix.experts.map((exp, idx) => (
-                      <th
-                        key={exp.id}
-                        title={`${exp.fullName} (${SECTOR_LABEL[exp.sector]})`}
-                        className="px-2 py-3 text-center min-w-[54px]"
-                      >
-                        E{idx + 1}
+            <div className="space-y-3">
+              {matrixType === 'sorted' && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs text-emerald-900">
+                  <span>
+                    Selecciona las filas que deseas graficar en{' '}
+                    <strong>Importancia vs. Gobernabilidad</strong> (
+                    <strong>{selectedIds.length}</strong> seleccionadas, guardadas
+                    automáticamente).
+                  </span>
+                  {selectedIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => void saveScatterSelection([])}
+                      className="font-semibold text-emerald-700 hover:underline cursor-pointer"
+                    >
+                      Limpiar selección
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600">
+                    <tr>
+                      {matrixType === 'sorted' && (
+                        <th className="px-3 py-3 text-center w-10">Graf.</th>
+                      )}
+                      <th className="sticky left-0 z-10 bg-slate-50 px-4 py-3 min-w-[220px]">
+                        {matrixLevel === 'macroTrends' ? 'Macrotendencia' : 'Tendencia'}
                       </th>
-                    ))}
-                    <th className="px-3 py-3 text-center">Prom.</th>
-                    {matrixType === 'heatmap' && (
-                      <>
-                        <th className="px-3 py-3 text-center">Imp.</th>
-                        <th className="px-3 py-3 text-center">Gob.</th>
-                      </>
-                    )}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {currentGridMatrix.rows.map((row) => (
-                    <tr key={row.id}>
-                      <td className="sticky left-0 z-10 bg-white px-4 py-2.5 font-medium text-slate-800 border-r border-slate-100">
-                        {row.name}
-                      </td>
+                      {currentGridMatrix.experts.map((exp, idx) => (
+                        <th
+                          key={exp.id}
+                          title={`${exp.fullName} (${SECTOR_LABEL[exp.sector]})`}
+                          className="px-2 py-3 text-center min-w-[54px]"
+                        >
+                          E{idx + 1}
+                        </th>
+                      ))}
+                      <th className="px-3 py-3 text-center">Prom.</th>
+                      {matrixType === 'heatmap' && (
+                        <>
+                          <th className="px-3 py-3 text-center">Imp.</th>
+                          <th className="px-3 py-3 text-center">Gob.</th>
+                        </>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {currentGridMatrix.rows.map((row) => (
+                      <tr key={row.id}>
+                        {matrixType === 'sorted' && (
+                          <td className="px-3 py-2.5 text-center">
+                            <input
+                              type="checkbox"
+                              checked={selectedSet.has(row.id)}
+                              onChange={() => toggleScatterId(row.id)}
+                              className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                            />
+                          </td>
+                        )}
+                        <td className="sticky left-0 z-10 bg-white px-4 py-2.5 font-medium text-slate-800 border-r border-slate-100">
+                          {row.name}
+                        </td>
                       {row.cells.map((cell) => {
                         const meta = RATING_META[cell.rating];
                         const exp = currentGridMatrix.experts.find(
@@ -640,11 +767,9 @@ export function RoundResultsPage() {
                           <td
                             key={cell.expertId}
                             style={{ backgroundColor: meta.bg, color: meta.text }}
-                            title={`${exp?.fullName ?? ''} (${
-                              exp ? SECTOR_LABEL[exp.sector] : ''
-                            }) | Calificación: ${cell.rating} | Imp: ${
-                              cell.importance ?? '—'
-                            } | Gob: ${cell.governability ?? '—'}`}
+                            title={`${exp?.fullName ?? ''} (${exp ? SECTOR_LABEL[exp.sector] : ''
+                              }) | Calificación: ${cell.rating} | Imp: ${cell.importance ?? '—'
+                              } | Gob: ${cell.governability ?? '—'}`}
                             className="px-2 py-2.5 text-center font-bold border border-white/40"
                           >
                             {matrixType === 'heatmap' ? '' : cell.rating}
@@ -669,6 +794,7 @@ export function RoundResultsPage() {
                 </tbody>
               </table>
             </div>
+            </div>
           )}
         </div>
       )}
@@ -681,22 +807,20 @@ export function RoundResultsPage() {
               <button
                 type="button"
                 onClick={() => setExpertLevel('macroTrends')}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
-                  expertLevel === 'macroTrends'
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-slate-100 text-slate-700'
-                }`}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${expertLevel === 'macroTrends'
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-100 text-slate-700'
+                  }`}
               >
                 Por Macrotendencia
               </button>
               <button
                 type="button"
                 onClick={() => setExpertLevel('trends')}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
-                  expertLevel === 'trends'
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-slate-100 text-slate-700'
-                }`}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${expertLevel === 'trends'
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-100 text-slate-700'
+                  }`}
               >
                 Por Tendencia
               </button>
@@ -771,12 +895,21 @@ export function RoundResultsPage() {
             Matriz de Importancia vs. Gobernabilidad
           </h2>
           <p className="mb-4 text-xs text-slate-500">
-            Eje X: Gobernabilidad promedio (1–9) · Eje Y: Importancia promedio (1–9)
+            Eje X: Gobernabilidad promedio (1–9) · Eje Y: Importancia promedio (1–9) ·
+            Mostrando {scatterData.length} elemento(s) seleccionado(s) · Centro
+            dinámico: <strong>({centerX}, {centerY})</strong>
           </p>
 
-          <div className="h-[420px] w-full">
+          {scatterData.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-10 text-center text-sm text-slate-600">
+              No hay macrotendencias ni tendencias seleccionadas para graficar. Ve a{' '}
+              <strong>Matrices del Ábaco → Matriz Seleccionada</strong> y marca las
+              casillas de los elementos que deseas analizar.
+            </div>
+          ) : (
+            <div className="h-[420px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 0 }}>
+              <ScatterChart margin={{ top: 20, right: 20, bottom: 30, left: 15 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis
                   type="number"
@@ -784,6 +917,12 @@ export function RoundResultsPage() {
                   name="Gobernabilidad"
                   domain={[1, 9]}
                   tick={{ fontSize: 12 }}
+                  label={{
+                    value: 'Gobernabilidad (1–9)',
+                    position: 'insideBottom',
+                    offset: -15,
+                    style: { fontSize: 12, fontWeight: 600, fill: '#475569' },
+                  }}
                 />
                 <YAxis
                   type="number"
@@ -791,10 +930,92 @@ export function RoundResultsPage() {
                   name="Importancia"
                   domain={[1, 9]}
                   tick={{ fontSize: 12 }}
+                  label={{
+                    value: 'Importancia (1–9)',
+                    angle: -90,
+                    position: 'insideLeft',
+                    offset: 5,
+                    style: {
+                      fontSize: 12,
+                      fontWeight: 600,
+                      fill: '#475569',
+                      textAnchor: 'middle',
+                    },
+                  }}
                 />
                 <ZAxis type="number" dataKey="z" range={[80, 220]} />
-                <ReferenceLine x={5} stroke="#94a3b8" strokeDasharray="4 4" />
-                <ReferenceLine y={5} stroke="#94a3b8" strokeDasharray="4 4" />
+                <ReferenceLine x={centerX} stroke="#94a3b8" strokeDasharray="4 4" />
+                <ReferenceLine y={centerY} stroke="#94a3b8" strokeDasharray="4 4" />
+                <ReferenceDot
+                  x={centerX}
+                  y={centerY}
+                  r={4}
+                  fill="#0f172a"
+                  stroke="#ffffff"
+                  strokeWidth={1.5}
+                  label={{
+                    value: `(${centerX}, ${centerY})`,
+                    position: 'top',
+                    offset: 8,
+                    style: {
+                      fill: '#0f172a',
+                      fontSize: 11,
+                      fontWeight: 700,
+                    },
+                  }}
+                />
+                <ReferenceArea
+                  x1={1}
+                  x2={centerX}
+                  y1={centerY}
+                  y2={9}
+                  fill="#e2e8f0"
+                  fillOpacity={0.55}
+                  label={{
+                    value: 'RETOS',
+                    position: 'center',
+                    style: { fill: '#475569', fontSize: 12, fontWeight: 700 },
+                  }}
+                />
+                <ReferenceArea
+                  x1={centerX}
+                  x2={9}
+                  y1={centerY}
+                  y2={9}
+                  fill="#d1fae5"
+                  fillOpacity={0.65}
+                  label={{
+                    value: 'ACCIONES INMEDIATAS',
+                    position: 'center',
+                    style: { fill: '#047857', fontSize: 12, fontWeight: 700 },
+                  }}
+                />
+                <ReferenceArea
+                  x1={1}
+                  x2={centerX}
+                  y1={1}
+                  y2={centerY}
+                  fill="#fee2e2"
+                  fillOpacity={0.6}
+                  label={{
+                    value: 'ACCIONES INNECESARIAS',
+                    position: 'center',
+                    style: { fill: '#b91c1c', fontSize: 12, fontWeight: 700 },
+                  }}
+                />
+                <ReferenceArea
+                  x1={centerX}
+                  x2={9}
+                  y1={1}
+                  y2={centerY}
+                  fill="#fef3c7"
+                  fillOpacity={0.65}
+                  label={{
+                    value: 'MENOS URGENTES',
+                    position: 'center',
+                    style: { fill: '#b45309', fontSize: 12, fontWeight: 700 },
+                  }}
+                />
                 <Tooltip
                   cursor={{ strokeDasharray: '3 3' }}
                   content={({ payload }) => {
@@ -805,14 +1026,24 @@ export function RoundResultsPage() {
                         <p className="font-bold text-slate-900">{p.name}</p>
                         <p className="text-slate-500">{p.macroTrend}</p>
                         <p className="mt-1">
-                          Gobernabilidad: <strong>{p.x}</strong> · Importancia:{' '}
-                          <strong>{p.y}</strong>
+                          Gobernabilidad: <strong>{p.rawX}</strong> · Importancia:{' '}
+                          <strong>{p.rawY}</strong>
                         </p>
                       </div>
                     );
                   }}
                 />
                 <Scatter data={scatterData}>
+                  <LabelList
+                    dataKey="shortName"
+                    position="top"
+                    offset={6}
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 600,
+                      fill: '#334155',
+                    }}
+                  />
                   {scatterData.map((entry, idx) => (
                     <Cell key={idx} fill={entry.color} />
                   ))}
@@ -820,6 +1051,7 @@ export function RoundResultsPage() {
               </ScatterChart>
             </ResponsiveContainer>
           </div>
+          )}
         </div>
       )}
     </div>

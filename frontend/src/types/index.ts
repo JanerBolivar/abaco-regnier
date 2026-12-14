@@ -112,6 +112,6 @@ export interface RoundDetail {
 export interface EvaluationResponseItem {
   roundTrendId: string;
   rating: RegnierRating;
-  importance: ScaleLevel;
-  governability: ScaleLevel;
+  importance: number;
+  governability: number;
 }
