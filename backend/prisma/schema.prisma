@@ -1,0 +1,229 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Roles de acceso disponibles en la plataforma.
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+  USER
+}
+
+/// Estados posibles de una cuenta de usuario.
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+/// Proveedores de autenticación soportados por el sistema.
+enum AuthProvider {
+  LOCAL
+  MICROSOFT
+  BOTH
+}
+
+/// Representa a un usuario registrado con acceso al panel administrativo o académico.
+model User {
+  id           String       @id @default(uuid())
+  fullName     String
+  email        String       @unique
+  passwordHash String?
+  authProvider AuthProvider @default(LOCAL)
+  microsoftId  String?      @unique
+  role         Role         @default(USER)
+  status       UserStatus   @default(INACTIVE)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  sessions         Session[]
+  evaluationRounds EvaluationRound[]
+}
+
+/// Almacena sesiones activas asociadas a cookies HttpOnly opacas.
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  expiresAt DateTime
+  userAgent String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Catálogo base de macrotendencias (factores) reutilizables en múltiples rondas.
+model MacroTrend {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  order       Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  trends           Trend[]
+  roundMacroTrends RoundMacroTrend[]
+}
+
+/// Catálogo base de tendencias (microtemas) asociadas a una macrotendencia.
+model Trend {
+  id           String   @id @default(uuid())
+  macroTrendId String
+  name         String
+  shortName    String?
+  description  String?
+  order        Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  macroTrend MacroTrend @relation(fields: [macroTrendId], references: [id], onDelete: Cascade)
+  roundTrends RoundTrend[]
+
+  @@unique([macroTrendId, name])
+  @@index([macroTrendId])
+}
+
+/// Estados del ciclo de vida de una ronda de evaluación.
+enum RoundStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+
+/// Sectores sociales en los que se clasifican los expertos invitados.
+enum ExpertSector {
+  PODER
+  COMUNIDAD
+  SABER
+  PRODUCTIVO
+  AMBIENTAL
+}
+
+/// Estados de progreso de la invitación de un experto.
+enum InvitationStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+/// Escala cromática de calificación del Ábaco de Régnier.
+enum RegnierRating {
+  MP
+  P
+  D
+  IP
+  MIP
+  SR
+}
+
+/// Niveles de importancia y gobernabilidad (Alta 7-9, Media 4-6, Baja 1-3).
+enum ScaleLevel {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+/// Agrupa una ronda temporal de evaluación prospectiva.
+model EvaluationRound {
+  id          String      @id @default(uuid())
+  title       String
+  objective   String?
+  startDate   DateTime
+  endDate     DateTime
+  status      RoundStatus @default(DRAFT)
+  createdById String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  createdBy        User               @relation(fields: [createdById], references: [id])
+  roundMacroTrends RoundMacroTrend[]
+  invitations      ExpertInvitation[]
+
+  @@index([createdById])
+}
+
+/// Instantánea editable de una macrotendencia dentro de una ronda específica.
+model RoundMacroTrend {
+  id                 String   @id @default(uuid())
+  roundId            String
+  sourceMacroTrendId String?
+  name               String
+  description        String?
+  order              Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  round            EvaluationRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  sourceMacroTrend MacroTrend?     @relation(fields: [sourceMacroTrendId], references: [id], onDelete: SetNull)
+  roundTrends      RoundTrend[]
+
+  @@index([roundId])
+}
+
+/// Instantánea editable de una tendencia dentro de una ronda específica.
+model RoundTrend {
+  id                String   @id @default(uuid())
+  roundMacroTrendId String
+  sourceTrendId     String?
+  name              String
+  shortName         String?
+  description       String?
+  order             Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  roundMacroTrend RoundMacroTrend      @relation(fields: [roundMacroTrendId], references: [id], onDelete: Cascade)
+  sourceTrend     Trend?               @relation(fields: [sourceTrendId], references: [id], onDelete: SetNull)
+  responses       EvaluationResponse[]
+
+  @@index([roundMacroTrendId])
+}
+
+/// Registra la invitación y el token único de acceso público para un experto.
+model ExpertInvitation {
+  id          String           @id @default(uuid())
+  roundId     String
+  fullName    String
+  email       String
+  sector      ExpertSector
+  position    String?
+  experience  String?
+  token       String           @unique
+  status      InvitationStatus @default(PENDING)
+  emailSentAt DateTime?
+  completedAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  round     EvaluationRound      @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  responses EvaluationResponse[]
+
+  @@unique([roundId, email])
+  @@index([roundId])
+}
+
+/// Almacena la calificación, importancia y gobernabilidad otorgadas por un experto a una tendencia.
+model EvaluationResponse {
+  id            String        @id @default(uuid())
+  invitationId  String
+  roundTrendId  String
+  rating        RegnierRating
+  importance    ScaleLevel
+  governability ScaleLevel
+  updatedAt     DateTime      @updatedAt
+
+  invitation ExpertInvitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  roundTrend RoundTrend       @relation(fields: [roundTrendId], references: [id], onDelete: Cascade)
+
+  @@unique([invitationId, roundTrendId])
+  @@index([invitationId])
+}

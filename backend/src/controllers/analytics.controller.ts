@@ -1,0 +1,57 @@
+import { NextFunction, Request, Response } from 'express';
+import { ExpertSector } from '@prisma/client';
+import * as analyticsService from '../services/analytics.service';
+
+export async function getRoundOverview(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const sector = req.query.sector as ExpertSector | undefined;
+    const data = await analyticsService.getRoundOverview(
+      String(req.params.id),
+      sector,
+    );
+    res.status(200).json(data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getRoundMatrices(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const sector = req.query.sector as ExpertSector | undefined;
+    const data = await analyticsService.getRoundMatrices(
+      String(req.params.id),
+      sector,
+    );
+    res.status(200).json(data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getHistoricalAnalytics(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const rawIds = String(req.query.roundIds ?? '');
+    const roundIds = rawIds
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const sector = req.query.sector as ExpertSector | undefined;
+
+    const data = await analyticsService.getHistoricalAnalytics(roundIds, sector);
+    res.status(200).json(data);
+  } catch (error) {
+    next(error);
+  }
+}

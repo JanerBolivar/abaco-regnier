@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="Prisma by GEMA">
+  
+  <polygon points="24,12 6,52 24,43" fill="#1E1B4B" />
+  <polygon points="24,12 42,52 24,43" fill="#059669" />
+  <polygon points="6,52 24,43 42,52" fill="#064E3B" />
+
+  
+  <rect x="31" y="19" width="27" height="4" rx="2" fill="#15803D" />
+  <rect x="33.8" y="25.2" width="24.2" height="4" rx="2" fill="#4ADE80" />
+  <rect x="36.6" y="31.4" width="21.4" height="4" rx="2" fill="#FACC15" />
+  <rect x="39.4" y="37.6" width="18.6" height="4" rx="2" fill="#FB7185" />
+  <rect x="42.2" y="43.8" width="15.8" height="4" rx="2" fill="#DC2626" />
+</svg>
