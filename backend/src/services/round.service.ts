@@ -204,6 +204,15 @@ export async function updateRound(id: string, input: UpdateRoundInput) {
   });
 }
 
+export async function deleteRound(id: string) {
+  const existing = await prisma.evaluationRound.findUnique({ where: { id } });
+  if (!existing) {
+    throw new AppError('Ronda de evaluación no encontrada', 404, 'ROUND_NOT_FOUND');
+  }
+
+  await prisma.evaluationRound.delete({ where: { id } });
+}
+
 async function assertRoundDraft(roundId: string) {
   const round = await prisma.evaluationRound.findUnique({ where: { id: roundId } });
   if (!round) {
@@ -434,7 +443,10 @@ export async function sendInvitations(roundId: string, expertId?: string) {
       roundId,
       ...(expertId
         ? { id: expertId }
-        : { status: { in: [InvitationStatus.PENDING, InvitationStatus.IN_PROGRESS] } }),
+        : {
+            emailSentAt: null,
+            status: { in: [InvitationStatus.PENDING, InvitationStatus.IN_PROGRESS] },
+          }),
     },
   });
 

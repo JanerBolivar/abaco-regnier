@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { KeyRound, Plus, Search, UserCheck, UserX, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, KeyRound, Plus, Search, UserCheck, UserX, X } from 'lucide-react';
 import { api, getErrorMessage } from '../lib/api';
 import type { Role, User, UserStatus } from '../types';
 
@@ -19,6 +19,8 @@ export function UsersPage() {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   // Create modal
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -119,8 +121,16 @@ export function UsersPage() {
     }
   };
 
+  const totalPages = Math.max(1, Math.ceil(users.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedUsers = users.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize,
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="flex min-h-[calc(100vh-7.5rem)] flex-col justify-between gap-6">
+      <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Gestión de Usuarios</h1>
@@ -151,7 +161,10 @@ export function UsersPage() {
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="Buscar por nombre o correo..."
             className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-emerald-500 focus:outline-none"
           />
@@ -159,7 +172,10 @@ export function UsersPage() {
 
         <select
           value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value)}
+          onChange={(e) => {
+            setRoleFilter(e.target.value);
+            setPage(1);
+          }}
           className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
         >
           <option value="">Todos los roles</option>
@@ -172,7 +188,10 @@ export function UsersPage() {
 
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
           className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
         >
           <option value="">Todos los estados</option>
@@ -208,7 +227,7 @@ export function UsersPage() {
                   </td>
                 </tr>
               ) : (
-                users.map((u) => (
+                paginatedUsers.map((u) => (
                   <tr key={u.id} className="hover:bg-slate-50/70">
                     <td className="px-4 py-3">
                       <p className="font-medium text-slate-900">{u.fullName}</p>
@@ -286,6 +305,38 @@ export function UsersPage() {
           </table>
         </div>
       </div>
+      </div>
+
+      {!loading && users.length > 0 && (
+        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
+          <span>
+            Mostrando {paginatedUsers.length} de {users.length} usuarios
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Anterior
+            </button>
+            <span className="font-medium text-slate-800">
+              Página {safePage} de {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+            >
+              Siguiente
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Create User Modal */}
       {showCreateModal && (

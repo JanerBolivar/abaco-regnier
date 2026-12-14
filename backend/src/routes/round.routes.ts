@@ -70,6 +70,11 @@ router.patch(
   validate({ params: idParam, body: updateRoundSchema }),
   roundController.updateRound,
 );
+router.delete(
+  '/:id',
+  validate({ params: idParam }),
+  roundController.deleteRound,
+);
 
 // Round instrument customization (DRAFT only)
 router.post(

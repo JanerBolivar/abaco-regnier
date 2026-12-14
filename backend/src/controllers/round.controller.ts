@@ -40,6 +40,15 @@ export async function updateRound(req: Request, res: Response, next: NextFunctio
   }
 }
 
+export async function deleteRound(req: Request, res: Response, next: NextFunction) {
+  try {
+    await roundService.deleteRound(String(req.params.id));
+    res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function addRoundMacroTrend(
   req: Request,
   res: Response,

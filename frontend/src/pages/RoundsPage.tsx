@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { BarChart3, Calendar, ChevronRight, Plus, Users, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { BarChart3, Calendar, ChevronLeft, ChevronRight, Plus, Search, Users, X } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { DateTimePicker } from '../components/DateTimePicker';
 import { api, getErrorMessage } from '../lib/api';
 import type { RoundStatus, RoundSummary } from '../types';
@@ -12,9 +12,15 @@ const STATUS_BADGE: Record<RoundStatus, { label: string; classes: string }> = {
 };
 
 export function RoundsPage() {
+  const navigate = useNavigate();
   const [rounds, setRounds] = useState<RoundSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [page, setPage] = useState(1);
+  const pageSize = 6;
 
   const [showModal, setShowModal] = useState(false);
   const [title, setTitle] = useState('');
@@ -67,8 +73,26 @@ export function RoundsPage() {
     }
   };
 
+  const filteredRounds = rounds.filter((r) => {
+    const q = search.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      r.title.toLowerCase().includes(q) ||
+      (r.objective?.toLowerCase().includes(q) ?? false);
+    const matchesStatus = !statusFilter || r.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  const totalPages = Math.max(1, Math.ceil(filteredRounds.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedRounds = filteredRounds.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize,
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="flex min-h-[calc(100vh-7.5rem)] flex-col justify-between gap-6">
+      <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Rondas de Evaluación</h1>
@@ -87,6 +111,37 @@ export function RoundsPage() {
         </button>
       </div>
 
+      {/* Search & Filter */}
+      <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
+        <div className="relative sm:col-span-2">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Buscar ronda por título u objetivo..."
+            className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-emerald-500 focus:outline-none"
+          />
+        </div>
+
+        <select
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
+          className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+        >
+          <option value="">Todos los estados</option>
+          <option value="DRAFT">Borrador</option>
+          <option value="ACTIVE">Activa</option>
+          <option value="CLOSED">Cerrada</option>
+        </select>
+      </div>
+
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
@@ -97,13 +152,14 @@ export function RoundsPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
           Cargando rondas...
         </div>
-      ) : rounds.length === 0 ? (
+      ) : filteredRounds.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          No hay rondas registradas. Crea tu primera ronda con el botón superior.
+          No se encontraron rondas con los filtros actuales.
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {rounds.map((round) => {
+        <>
+          <div className="grid gap-4 md:grid-cols-2">
+            {paginatedRounds.map((round) => {
             const badge = STATUS_BADGE[round.status];
             const progress =
               round.counts.totalExperts > 0
@@ -113,10 +169,10 @@ export function RoundsPage() {
                 : 0;
 
             return (
-              <Link
+              <div
                 key={round.id}
-                to={`/rounds/${round.id}`}
-                className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-shadow hover:shadow-md"
+                onClick={() => navigate(`/rounds/${round.id}`)}
+                className="group flex cursor-pointer flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-shadow hover:shadow-md"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
@@ -178,9 +234,42 @@ export function RoundsPage() {
                     />
                   </div>
                 </div>
-              </Link>
+              </div>
             );
           })}
+          </div>
+        </>
+      )}
+      </div>
+
+      {!loading && filteredRounds.length > 0 && (
+        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
+          <span>
+            Mostrando {paginatedRounds.length} de {filteredRounds.length} rondas
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Anterior
+            </button>
+            <span className="font-medium text-slate-800">
+              Página {safePage} de {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+            >
+              Siguiente
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       )}
 

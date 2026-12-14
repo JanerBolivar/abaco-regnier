@@ -10,7 +10,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DateTimePicker } from '../components/DateTimePicker';
 import { useFeedback } from '../context/FeedbackContext';
 import { api, getErrorMessage } from '../lib/api';
@@ -60,6 +60,7 @@ function toLocalInputValue(iso: string): string {
 
 export function RoundDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { toast, confirm } = useFeedback();
   const [round, setRound] = useState<RoundDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -366,6 +367,33 @@ export function RoundDetailPage() {
       await fetchRound();
     } catch (err) {
       toast.error(getErrorMessage(err, 'No se pudo cambiar el estado'));
+    }
+  };
+
+  const handleDeleteRound = async () => {
+    const firstConfirm = await confirm({
+      title: '¿Eliminar esta ronda de evaluación?',
+      message: `Se eliminará "${round.title}" junto con su instrumento personalizado, las ${round.invitations.length} invitaciones de expertos y todas las respuestas registradas.`,
+      confirmText: 'Continuar',
+      variant: 'danger',
+    });
+    if (!firstConfirm) return;
+
+    const secondConfirm = await confirm({
+      title: 'Confirmación definitiva',
+      message:
+        'Esta acción es irreversible y no se podrá recuperar la información ni los resultados históricos asociados. ¿Deseas eliminarla permanentemente?',
+      confirmText: 'Sí, eliminar ronda',
+      variant: 'danger',
+    });
+    if (!secondConfirm) return;
+
+    try {
+      await api.delete(`/rounds/${round.id}`);
+      toast.success('Ronda eliminada permanentemente.');
+      navigate('/rounds', { replace: true });
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'No se pudo eliminar la ronda'));
     }
   };
 
@@ -913,6 +941,22 @@ export function RoundDetailPage() {
                   </button>
                 </div>
               )}
+            </div>
+
+            <div className="mt-6 border-t border-slate-200 pt-5">
+              <h4 className="text-sm font-semibold text-red-700">Zona de peligro</h4>
+              <p className="mt-1 text-xs text-slate-500">
+                Eliminar esta ronda borrará permanentemente su instrumento, expertos
+                invitados y respuestas.
+              </p>
+              <button
+                type="button"
+                onClick={handleDeleteRound}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+              >
+                <Trash2 className="h-4 w-4" />
+                Eliminar ronda
+              </button>
             </div>
           </div>
         </div>
