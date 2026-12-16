@@ -47,4 +47,10 @@ router.patch(
   analyticsController.updateScatterSelection,
 );
 
+router.get(
+  '/rounds/:id/analytics/report/pdf',
+  validate({ params: idParam, query: sectorQuery }),
+  analyticsController.downloadRoundPdf,
+);
+
 export default router;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ClipboardList, Layers, LogOut, Menu, ShieldCheck, Users, X } from 'lucide-react';
+import { ClipboardList, Layers, LogOut, Menu, ShieldCheck, TrendingUp, Users, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -78,6 +78,20 @@ export function DashboardLayout() {
               Rondas de Evaluación
             </NavLink>
           )}
+
+          <NavLink
+            to="/analytics/historical"
+            onClick={closeSidebar}
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${isActive
+                ? 'bg-emerald-50 text-emerald-700'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`
+            }
+          >
+            <TrendingUp className="h-4 w-4 shrink-0" />
+            Análisis Histórico
+          </NavLink>
 
           <NavLink
             to="/catalog"

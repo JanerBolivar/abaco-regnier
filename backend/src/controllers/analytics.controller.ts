@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { ExpertSector } from '@prisma/client';
 import * as analyticsService from '../services/analytics.service';
+import { generateRoundPdfReport } from '../services/pdfReport.service';
 
 export async function getRoundOverview(
   req: Request,
@@ -67,6 +68,25 @@ export async function updateScatterSelection(
       req.body.selectedIds,
     );
     res.status(200).json({ selectedScatterIds: selectedIds });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function downloadRoundPdf(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const sector = req.query.sector as ExpertSector | undefined;
+    const { buffer, filename } = await generateRoundPdfReport(
+      String(req.params.id),
+      sector,
+    );
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.status(200).send(buffer);
   } catch (error) {
     next(error);
   }

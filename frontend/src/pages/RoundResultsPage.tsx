@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, BarChart3, Filter, Grid3X3, Search, Users } from 'lucide-react';
+import { ArrowLeft, BarChart3, Download, Filter, Grid3X3, Search, Users } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { useFeedback } from '../context/FeedbackContext';
 import {
@@ -19,7 +19,7 @@ import {
   YAxis,
   ZAxis,
 } from 'recharts';
-import { api, getErrorMessage } from '../lib/api';
+import { API_URL, api, getErrorMessage } from '../lib/api';
 import type { ExpertSector, RegnierRating } from '../types';
 
 const SECTORS: { value: ExpertSector; label: string }[] = [
@@ -369,7 +369,20 @@ export function RoundResultsPage() {
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {overview.round.status === 'CLOSED' && (
+            <a
+              href={`${API_URL}/rounds/${overview.round.id}/analytics/report/pdf${
+                sector ? `?sector=${sector}` : ''
+              }`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors"
+            >
+              <Download className="h-4 w-4" />
+              Descargar PDF
+            </a>
+          )}
           <Filter className="h-4 w-4 text-slate-400" />
           <select
             value={sector}
