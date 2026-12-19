@@ -997,10 +997,11 @@ export function RoundDetailPage() {
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Descripción
+                  Descripción *
                 </label>
                 <textarea
                   rows={3}
+                  required
                   value={macroModal.description}
                   onChange={(e) =>
                     setMacroModal((p) => ({ ...p, description: e.target.value }))
@@ -1070,10 +1071,11 @@ export function RoundDetailPage() {
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Nombre corto (opcional)
+                  Nombre corto *
                 </label>
                 <input
                   type="text"
+                  required
                   value={trendModal.shortName}
                   onChange={(e) =>
                     setTrendModal((p) => ({ ...p, shortName: e.target.value }))

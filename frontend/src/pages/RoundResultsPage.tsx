@@ -756,8 +756,18 @@ export function RoundResultsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
-                    {currentGridMatrix.rows.map((row) => (
-                      <tr key={row.id}>
+                    {currentGridMatrix.rows.map((row) => {
+                      const isRowSelected =
+                        matrixType === 'sorted' && selectedSet.has(row.id);
+                      return (
+                      <tr
+                        key={row.id}
+                        className={
+                          isRowSelected
+                            ? 'bg-emerald-50/80 ring-1 ring-inset ring-emerald-300'
+                            : ''
+                        }
+                      >
                         {matrixType === 'sorted' && (
                           <td className="px-3 py-2.5 text-center">
                             <input
@@ -768,7 +778,13 @@ export function RoundResultsPage() {
                             />
                           </td>
                         )}
-                        <td className="sticky left-0 z-10 bg-white px-4 py-2.5 font-medium text-slate-800 border-r border-slate-100">
+                        <td
+                          className={`sticky left-0 z-10 px-4 py-2.5 border-r border-slate-100 ${
+                            isRowSelected
+                              ? 'bg-emerald-50 font-semibold text-emerald-900'
+                              : 'bg-white font-medium text-slate-800'
+                          }`}
+                        >
                           {row.name}
                         </td>
                       {row.cells.map((cell) => {
@@ -803,7 +819,8 @@ export function RoundResultsPage() {
                         </>
                       )}
                     </tr>
-                  ))}
+                      );
+                    })}
                 </tbody>
               </table>
             </div>

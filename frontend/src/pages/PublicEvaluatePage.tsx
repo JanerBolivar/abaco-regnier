@@ -374,7 +374,7 @@ export function PublicEvaluatePage() {
                   {macro.name}
                 </h2>
                 {macro.description && (
-                  <p className="text-xs text-slate-500">{macro.description}</p>
+                  <p className="mt-1 text-sm text-slate-600">{macro.description}</p>
                 )}
               </div>
 

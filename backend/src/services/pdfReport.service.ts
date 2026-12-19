@@ -256,29 +256,179 @@ export async function generateRoundPdfReport(
   doc.moveTo(45, doc.y).lineTo(550, doc.y).strokeColor('#e2e8f0').stroke();
   doc.moveDown(0.8);
 
-  // 1. Matriz Seleccionada por Macrotendencia
-  drawMatrixTable(
-    doc,
-    '1. Matriz Seleccionada por Macrotendencia',
-    matrices.macroTrends.sortedMatrix.experts,
-    matrices.macroTrends.sortedMatrix.rows,
-  );
+  // 1. Instrumento de la Ronda (Macrotendencias y Tendencias)
+  doc
+    .fontSize(11)
+    .fillColor('#0f172a')
+    .font('Helvetica-Bold')
+    .text('1. Instrumento de la Ronda (Macrotendencias y Tendencias)', 45);
+  doc.moveDown(0.4);
 
-  // 2. Matriz Seleccionada por Tendencia
-  drawMatrixTable(
-    doc,
-    '2. Matriz Seleccionada por Tendencia',
-    matrices.trends.sortedMatrix.experts,
-    matrices.trends.sortedMatrix.rows,
-  );
+  const instX = 45;
+  const instW = 505;
+  const instMacroW = 165;
+  const instTrendW = 265;
+  const instShortW = 75;
+  const instRowH = 17;
 
-  // 3. Matriz Mixta por Tendencia
+  const drawInstHeader = () => {
+    const y = doc.y;
+    doc.rect(instX, y, instW, instRowH).fill('#f1f5f9');
+    doc
+      .fontSize(7.5)
+      .fillColor('#475569')
+      .font('Helvetica-Bold')
+      .text('Macrotendencia', instX + 6, y + 4.5, { width: instMacroW - 10 })
+      .text('Tendencia', instX + instMacroW + 6, y + 4.5, {
+        width: instTrendW - 10,
+      })
+      .text('Nombre corto', instX + instMacroW + instTrendW, y + 4.5, {
+        width: instShortW,
+        align: 'center',
+      });
+    doc.y = y + instRowH;
+  };
+
+  drawInstHeader();
+
+  for (const macro of overview.macroTrends) {
+    for (const trend of macro.trends) {
+      if (doc.y + instRowH > 760) {
+        doc.addPage();
+        drawInstHeader();
+      }
+      const y = doc.y;
+      doc
+        .rect(instX, y, instW, instRowH)
+        .strokeColor('#e2e8f0')
+        .lineWidth(0.5)
+        .stroke();
+
+      doc
+        .fontSize(7.5)
+        .fillColor('#334155')
+        .font('Helvetica-Bold')
+        .text(macro.name, instX + 6, y + 4.5, {
+          width: instMacroW - 10,
+          height: instRowH - 4,
+          ellipsis: true,
+        })
+        .font('Helvetica')
+        .fillColor('#1e293b')
+        .text(trend.name, instX + instMacroW + 6, y + 4.5, {
+          width: instTrendW - 10,
+          height: instRowH - 4,
+          ellipsis: true,
+        })
+        .fillColor('#475569')
+        .text(
+          trend.shortName ?? '—',
+          instX + instMacroW + instTrendW,
+          y + 4.5,
+          { width: instShortW, align: 'center' },
+        );
+
+      doc.y = y + instRowH;
+    }
+  }
+
+  doc.moveDown(1);
+
+  // 2. Expertos Participantes
   if (doc.y > 680) doc.addPage();
   doc
     .fontSize(11)
     .fillColor('#0f172a')
     .font('Helvetica-Bold')
-    .text('3. Matriz Mixta por Tendencia', 45);
+    .text('2. Expertos Participantes', 45);
+  doc.moveDown(0.4);
+
+  const expX = 45;
+  const expW = 505;
+  const expCodeW = 55;
+  const expNameW = 310;
+  const expSecW = 140;
+  const expRowH = 17;
+
+  const drawExpHeader = () => {
+    const y = doc.y;
+    doc.rect(expX, y, expW, expRowH).fill('#f1f5f9');
+    doc
+      .fontSize(7.5)
+      .fillColor('#475569')
+      .font('Helvetica-Bold')
+      .text('Código', expX + 6, y + 4.5, { width: expCodeW - 8 })
+      .text('Nombre completo', expX + expCodeW + 6, y + 4.5, {
+        width: expNameW - 10,
+      })
+      .text('Sector', expX + expCodeW + expNameW + 6, y + 4.5, {
+        width: expSecW - 10,
+      });
+    doc.y = y + expRowH;
+  };
+
+  drawExpHeader();
+
+  const expertsList = matrices.macroTrends.rawMatrix.experts;
+  expertsList.forEach((exp, idx) => {
+    if (doc.y + expRowH > 760) {
+      doc.addPage();
+      drawExpHeader();
+    }
+    const y = doc.y;
+    doc
+      .rect(expX, y, expW, expRowH)
+      .strokeColor('#e2e8f0')
+      .lineWidth(0.5)
+      .stroke();
+
+    doc
+      .fontSize(7.5)
+      .fillColor('#059669')
+      .font('Helvetica-Bold')
+      .text(`E${idx + 1}`, expX + 6, y + 4.5, { width: expCodeW - 8 })
+      .fillColor('#1e293b')
+      .font('Helvetica')
+      .text(exp.fullName, expX + expCodeW + 6, y + 4.5, {
+        width: expNameW - 10,
+        ellipsis: true,
+      })
+      .fillColor('#475569')
+      .text(
+        SECTOR_LABEL[exp.sector] ?? exp.sector,
+        expX + expCodeW + expNameW + 6,
+        y + 4.5,
+        { width: expSecW - 10 },
+      );
+
+    doc.y = y + expRowH;
+  });
+
+  doc.moveDown(1);
+
+  // 3. Matriz Seleccionada por Macrotendencia
+  drawMatrixTable(
+    doc,
+    '3. Matriz Seleccionada por Macrotendencia',
+    matrices.macroTrends.sortedMatrix.experts,
+    matrices.macroTrends.sortedMatrix.rows,
+  );
+
+  // 4. Matriz Seleccionada por Tendencia
+  drawMatrixTable(
+    doc,
+    '4. Matriz Seleccionada por Tendencia',
+    matrices.trends.sortedMatrix.experts,
+    matrices.trends.sortedMatrix.rows,
+  );
+
+  // 5. Matriz Mixta por Tendencia
+  if (doc.y > 680) doc.addPage();
+  doc
+    .fontSize(11)
+    .fillColor('#0f172a')
+    .font('Helvetica-Bold')
+    .text('5. Matriz Mixta por Tendencia', 45);
   doc.moveDown(0.4);
 
   const mixStartX = 45;
@@ -382,13 +532,13 @@ export async function generateRoundPdfReport(
     doc.y = y + mixRowH;
   }
 
-  // 4. Gráfico del Plano Importancia vs. Gobernabilidad
+  // 6. Gráfico del Plano Importancia vs. Gobernabilidad
   doc.addPage();
   doc
     .fontSize(11)
     .fillColor('#0f172a')
     .font('Helvetica-Bold')
-    .text('4. Plano de Importancia vs. Gobernabilidad', 45);
+    .text('6. Plano de Importancia vs. Gobernabilidad', 45);
 
   const selectedIds = new Set(overview.round.selectedScatterIds ?? []);
   const points = [

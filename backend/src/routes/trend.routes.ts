@@ -12,7 +12,7 @@ router.use(requireAuth);
 const createSchema = z.object({
   macroTrendId: z.string().uuid('ID de macrotendencia inválido'),
   name: z.string().min(2, 'El nombre es requerido'),
-  shortName: z.string().nullable().optional(),
+  shortName: z.string().trim().min(1, 'El nombre corto es requerido'),
   description: z.string().nullable().optional(),
   order: z.number().int().min(0).optional(),
   isActive: z.boolean().optional(),
@@ -21,7 +21,7 @@ const createSchema = z.object({
 const updateSchema = z.object({
   macroTrendId: z.string().uuid().optional(),
   name: z.string().min(2).optional(),
-  shortName: z.string().nullable().optional(),
+  shortName: z.string().trim().min(1, 'El nombre corto es requerido').optional(),
   description: z.string().nullable().optional(),
   order: z.number().int().min(0).optional(),
   isActive: z.boolean().optional(),

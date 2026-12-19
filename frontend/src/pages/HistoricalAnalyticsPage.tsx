@@ -4,7 +4,6 @@ import {
   CartesianGrid,
   Cell,
   LabelList,
-  Legend,
   Line,
   LineChart,
   ReferenceArea,
@@ -30,14 +29,14 @@ const SECTORS: { value: ExpertSector; label: string }[] = [
 ];
 
 const LINE_COLORS = [
-  '#059669',
-  '#0284c7',
-  '#d97706',
-  '#7c3aed',
-  '#dc2626',
-  '#0d9488',
-  '#4f46e5',
-  '#db2777',
+  '#16a34a', // Verde
+  '#2563eb', // Azul
+  '#dc2626', // Rojo
+  '#d97706', // Ámbar
+  '#9333ea', // Púrpura
+  '#0891b2', // Cian
+  '#db2777', // Magenta
+  '#1e293b', // Pizarra oscuro
 ];
 
 const RATING_BADGE: Record<RegnierRating, { bg: string; text: string }> = {
@@ -81,6 +80,13 @@ export function HistoricalAnalyticsPage() {
   const [activeTab, setActiveTab] = useState<'evolution' | 'matrices' | 'scatter'>(
     'evolution',
   );
+  const [hiddenSeries, setHiddenSeries] = useState<string[]>([]);
+
+  const toggleSeries = (name: string) => {
+    setHiddenSeries((prev) =>
+      prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name],
+    );
+  };
   const [data, setData] = useState<HistoricalResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [comparing, setComparing] = useState(false);
@@ -391,20 +397,46 @@ export function HistoricalAnalyticsPage() {
                     <XAxis dataKey="roundTitle" tick={{ fontSize: 12 }} />
                     <YAxis domain={[1, 5]} tick={{ fontSize: 12 }} />
                     <Tooltip />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
                     {items.slice(0, 8).map((item, idx) => (
                       <Line
                         key={item.key}
                         type="monotone"
                         dataKey={item.name}
+                        hide={hiddenSeries.includes(item.name)}
                         stroke={LINE_COLORS[idx % LINE_COLORS.length]}
-                        strokeWidth={2}
-                        dot={{ r: 4 }}
+                        strokeWidth={2.5}
+                        dot={{ r: 4.5 }}
                         connectNulls
                       />
                     ))}
                   </LineChart>
                 </ResponsiveContainer>
+              </div>
+
+              {/* Leyenda interactiva */}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 border-t border-slate-100 pt-3">
+                {items.slice(0, 8).map((item, idx) => {
+                  const color = LINE_COLORS[idx % LINE_COLORS.length];
+                  const isHidden = hiddenSeries.includes(item.name);
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => toggleSeries(item.name)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-opacity cursor-pointer ${
+                        isHidden
+                          ? 'border-slate-200 bg-slate-50 text-slate-400 line-through opacity-60'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: color }}
+                      />
+                      {item.name}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

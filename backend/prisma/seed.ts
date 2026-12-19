@@ -20,79 +20,95 @@ interface SeedMacroTrend {
 const MACRO_TRENDS_SEED: SeedMacroTrend[] = [
   {
     name: 'Fundamentos Ambientales',
+    description:
+      'Factores relacionados con la sostenibilidad ecológica, normatividad ambiental y adaptación al cambio climático.',
     trends: [
       { name: 'Adaptaciones ambientales', shortName: 'AdapAmb' },
       { name: 'Parámetros de evaluación', shortName: 'ParaEva' },
       { name: 'Política pública', shortName: 'Polpu' },
-      { name: 'Retos en la sostenibilidad' },
+      { name: 'Retos en la sostenibilidad', shortName: 'RetSos' },
     ],
   },
   {
     name: 'Bienestar Animal',
+    description:
+      'Condiciones de salud, nutrición, reproducción y cuidado preventivo que garantizan el bienestar del hato.',
     trends: [
-      { name: 'Eficiencia reproductiva' },
-      { name: 'Cuidados preventivos' },
-      { name: 'Plan de Nutrición animal' },
-      { name: 'Plan de sanidad animal' },
+      { name: 'Eficiencia reproductiva', shortName: 'EfiRep' },
+      { name: 'Cuidados preventivos', shortName: 'CuiPre' },
+      { name: 'Plan de Nutrición animal', shortName: 'PlaNut' },
+      { name: 'Plan de sanidad animal', shortName: 'PlaSan' },
     ],
   },
   {
     name: 'Cadena de Valor',
+    description:
+      'Articulación productiva, desempeño comercial, eficiencia operativa e instrumentos de control en la cadena.',
     trends: [
-      { name: 'Desempeño en el mercado' },
-      { name: 'Rendimiento operativo' },
-      { name: 'Encadenamiento productivo' },
-      { name: 'Instrumentos de control' },
+      { name: 'Desempeño en el mercado', shortName: 'DesMer' },
+      { name: 'Rendimiento operativo', shortName: 'RenOpe' },
+      { name: 'Encadenamiento productivo', shortName: 'EncPro' },
+      { name: 'Instrumentos de control', shortName: 'InsCon' },
     ],
   },
   {
     name: 'Estrategia',
+    description:
+      'Capacidad de planeación, formulación estratégica, estabilidad del talento humano y asesoría especializada.',
     trends: [
-      { name: 'Estabilidad laboral' },
-      { name: 'Formulación de estrategias' },
-      { name: 'Control de la producción' },
-      { name: 'Asesoramiento profesional' },
+      { name: 'Estabilidad laboral', shortName: 'EstLab' },
+      { name: 'Formulación de estrategias', shortName: 'ForEst' },
+      { name: 'Control de la producción', shortName: 'ConPro' },
+      { name: 'Asesoramiento profesional', shortName: 'AsePro' },
     ],
   },
   {
     name: 'Modelos competitivos',
+    description:
+      'Sistemas de producción pecuaria, innovación tecnológica y orientación hacia mercados nacionales y de exportación.',
     trends: [
-      { name: 'Lechería' },
-      { name: 'Doble propósito' },
-      { name: 'Ceba' },
-      { name: 'Cría' },
-      { name: 'Ganadería inteligente' },
-      { name: 'Exportaciones' },
+      { name: 'Lechería', shortName: 'Leche' },
+      { name: 'Doble propósito', shortName: 'DobPro' },
+      { name: 'Ceba', shortName: 'Ceba' },
+      { name: 'Cría', shortName: 'Cria' },
+      { name: 'Ganadería inteligente', shortName: 'GanInt' },
+      { name: 'Exportaciones', shortName: 'Export' },
     ],
   },
   {
     name: 'Empresarización',
+    description:
+      'Formalización, registro sistemático de información, acceso a financiación y visión de mediano y largo plazo.',
     trends: [
-      { name: 'Sistematización de la información (Registro)' },
-      { name: 'Formalización empresarial' },
-      { name: 'Fuentes de financiación' },
-      { name: 'Direccionamiento mediano y largo plazo' },
+      { name: 'Sistematización de la información (Registro)', shortName: 'SisInf' },
+      { name: 'Formalización empresarial', shortName: 'ForEmp' },
+      { name: 'Fuentes de financiación', shortName: 'FueFin' },
+      { name: 'Direccionamiento mediano y largo plazo', shortName: 'DirMLP' },
     ],
   },
   {
     name: 'Competitividad',
+    description:
+      'Infraestructura, certificaciones sanitarias, calidad de subproductos, gestión tributaria y mejoramiento genético.',
     trends: [
-      { name: 'Perfil técnico' },
-      { name: 'Vías acceso' },
-      { name: 'Certificaciones buenas prácticas de ordeño y ICA' },
-      { name: 'Calidad de subproductos Carne y leche' },
-      { name: 'Diagnostico empresarial' },
-      { name: 'Impuestos' },
-      { name: 'Medidores de desempeño' },
-      { name: 'Mejoramiento genético' },
+      { name: 'Perfil técnico', shortName: 'PerTec' },
+      { name: 'Vías acceso', shortName: 'ViaAcc' },
+      { name: 'Certificaciones buenas prácticas de ordeño y ICA', shortName: 'CertICA' },
+      { name: 'Calidad de subproductos Carne y leche', shortName: 'CalSub' },
+      { name: 'Diagnostico empresarial', shortName: 'DiaEmp' },
+      { name: 'Impuestos', shortName: 'Impues' },
+      { name: 'Medidores de desempeño', shortName: 'MedDes' },
+      { name: 'Mejoramiento genético', shortName: 'MejGen' },
     ],
   },
   {
     name: 'Territorial-contexto',
+    description:
+      'Dinámicas socioeconómicas regionales, orden público y programas gubernamentales que inciden en el territorio.',
     trends: [
-      { name: 'Conflicto armado' },
-      { name: 'Economía regional' },
-      { name: 'Programas gubernamentales del sector' },
+      { name: 'Conflicto armado', shortName: 'ConArm' },
+      { name: 'Economía regional', shortName: 'EcoReg' },
+      { name: 'Programas gubernamentales del sector', shortName: 'ProGob' },
     ],
   },
 ];
@@ -133,6 +149,7 @@ async function seedCatalog() {
     const macroTrend = await prisma.macroTrend.upsert({
       where: { name: macroData.name },
       update: {
+        description: macroData.description ?? null,
         order: macroIndex + 1,
         isActive: true,
       },

@@ -11,14 +11,14 @@ router.use(requireAuth);
 
 const createSchema = z.object({
   name: z.string().min(2, 'El nombre es requerido'),
-  description: z.string().nullable().optional(),
+  description: z.string().trim().min(1, 'La descripción es requerida'),
   order: z.number().int().min(0).optional(),
   isActive: z.boolean().optional(),
 });
 
 const updateSchema = z.object({
   name: z.string().min(2).optional(),
-  description: z.string().nullable().optional(),
+  description: z.string().trim().min(1, 'La descripción es requerida').optional(),
   order: z.number().int().min(0).optional(),
   isActive: z.boolean().optional(),
 });
